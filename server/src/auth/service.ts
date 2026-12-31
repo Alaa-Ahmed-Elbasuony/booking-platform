@@ -1,0 +1,50 @@
+import argon2 from "argon2";
+import { z } from "zod";
+import { db } from "../db.js";
+import { HttpError } from "../errors.js";
+import { Prisma, type User } from "../generated/prisma/client.js";
+
+const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
+
+export const registerSchema = z.object({
+  email,
+  password: z.string().min(8).max(128),
+  name: z.string().trim().min(2).max(80),
+  // ADMIN is deliberately missing: nobody can sign up as an admin.
+  role: z.enum(["PLAYER", "OWNER"]).default("PLAYER"),
+});
+
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1).max(128),
+});
+
+// Verified when the email is unknown, so both failures take the same time
+// and response time does not reveal which emails are registered.
+const dummyHash = argon2.hash("not-a-real-password");
+
+export async function register(input: z.infer<typeof registerSchema>): Promise<User> {
+  const { password, ...data } = input;
+  const passwordHash = await argon2.hash(password);
+  try {
+    return await db.user.create({ data: { ...data, passwordHash } });
+  } catch (err) {
+    // Rely on the unique index. Checking first would leave a race.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new HttpError(409, "EMAIL_TAKEN", "This email is already registered");
+    }
+    throw err;
+  }
+}
+
+export async function login(input: z.infer<typeof loginSchema>): Promise<User> {
+  const user = await db.user.findUnique({ where: { email: input.email } });
+  const valid = await argon2.verify(user?.passwordHash ?? (await dummyHash), input.password);
+  if (!user || !valid) {
+    throw new HttpError(401, "INVALID_CREDENTIALS", "Wrong email or password");
+  }
+  return user;
+}
+
+/** The only shape of a user that may leave the server. */
+export const toPublicUser = ({ id, email, name, role }: User) => ({ id, email, name, role });

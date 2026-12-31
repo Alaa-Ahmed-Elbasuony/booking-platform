@@ -1,0 +1,98 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PLAYER
+  OWNER
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  role         Role     @default(PLAYER)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  refreshTokens RefreshToken[]
+  courts        Court[]
+  bookings      Booking[]
+
+  @@map("users")
+}
+
+/// One row per issued refresh token. Only the hash is stored.
+/// Tokens that descend from the same login share a familyId.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  familyId  String    @map("family_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Court {
+  id           String   @id @default(uuid()) @db.Uuid
+  ownerId      String   @map("owner_id") @db.Uuid
+  name         String
+  city         String
+  /// Money is an integer number of piastres, never a float.
+  pricePerHour Int      @map("price_per_hour")
+  /// Minutes after midnight, Cairo time. closesAt passes 1440 for late closing.
+  opensAt      Int      @map("opens_at")
+  closesAt     Int      @map("closes_at")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  bookings Booking[]
+
+  @@index([ownerId])
+  @@index([city])
+  @@map("courts")
+}
+
+/// Overlapping active bookings on one court are rejected by the
+/// bookings_no_overlap constraint, which lives in the migration SQL
+/// because Prisma's schema language cannot express it.
+model Booking {
+  id         String        @id @default(uuid()) @db.Uuid
+  courtId    String        @map("court_id") @db.Uuid
+  playerId   String        @map("player_id") @db.Uuid
+  startsAt   DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt     DateTime      @map("ends_at") @db.Timestamptz(3)
+  status     BookingStatus @default(PENDING)
+  /// Copied at booking time, so later price changes do not alter it.
+  totalPrice Int           @map("total_price")
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  court  Court @relation(fields: [courtId], references: [id], onDelete: Restrict)
+  player User  @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@index([playerId])
+  @@index([courtId, startsAt])
+  @@map("bookings")
+}
