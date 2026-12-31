@@ -4,6 +4,8 @@ Football court booking: owners list courts, players book time slots.
 
 **Stack:** Node.js, Express, TypeScript, PostgreSQL, Prisma, Vitest, Docker
 
+Needs Node.js 26 or newer (for `Temporal`) and Docker.
+
 ## Run it
 
 ```bash
@@ -29,5 +31,18 @@ npm run dev               # http://localhost:4000/health
 | POST | `/api/auth/logout` | Refresh cookie |
 | GET | `/api/auth/me` | Logged in |
 | GET | `/api/admin/users` | Admin |
+| GET | `/api/courts?city=&page=` | Public |
+| GET | `/api/courts/:id` | Public |
+| GET | `/api/courts/:id/slots?date=YYYY-MM-DD` | Public |
+| GET | `/api/courts/mine` | Owner |
+| POST | `/api/courts` | Owner |
+| PATCH | `/api/courts/:id` | This court's owner |
+| GET | `/api/courts/:id/bookings?date=YYYY-MM-DD` | This court's owner |
+| POST | `/api/bookings` | Player |
+| GET | `/api/bookings` | Player |
+| POST | `/api/bookings/:id/cancel` | The player who booked, or the court's owner |
+
+Prices are in piastres. `opensAt` and `closesAt` are minutes after midnight in
+Cairo, and `closesAt` passes 1440 for courts that close after midnight.
 
 Make a registered user an admin with `npm run make-admin -- someone@example.com`.
