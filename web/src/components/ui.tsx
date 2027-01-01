@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 import { ApiError } from "../api";
 
 const styles = {
@@ -44,11 +44,19 @@ export function Field({ label, hint, error, ...props }: FieldProps) {
   );
 }
 
-export const Loading = () => (
-  <p role="status" className="py-10 text-soft">
-    Loading…
-  </p>
-);
+/** The free server sleeps when unused, so explain an unusually long wait. */
+export function Loading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="py-10 text-soft">
+      {slow ? "The server is waking up. This can take about a minute…" : "Loading…"}
+    </p>
+  );
+}
 
 export function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null;

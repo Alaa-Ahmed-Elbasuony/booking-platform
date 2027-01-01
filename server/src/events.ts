@@ -14,7 +14,6 @@ export const courtChanged = (courtId: string) => courts.emit(courtId);
 export function streamCourt(courtId: string, res: Response) {
   res.set({
     "Content-Type": "text/event-stream",
-    "Cache-Control": "no-cache",
     // Asks proxies not to hold lines back.
     "X-Accel-Buffering": "no",
   });

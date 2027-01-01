@@ -1,6 +1,7 @@
 services:
   - type: web
-    name: booking-platform
+    # Becomes the address in web/vercel.json, so change both together.
+    name: alaa-booking-platform
     runtime: docker
     plan: free
     region: frankfurt

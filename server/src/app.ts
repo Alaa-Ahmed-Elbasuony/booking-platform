@@ -22,6 +22,11 @@ export function createApp({ loginLimit = 20, trustProxy = 0, webDist }: Options 
   app.set("trust proxy", trustProxy);
 
   app.use(helmet());
+  // Answers are personal and change quickly, so no CDN or proxy may keep them.
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
   // Before express.json(): the webhook needs the raw body.
   app.use("/api/payments", paymentRoutes);
   app.use(express.json({ limit: "100kb" }));

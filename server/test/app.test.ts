@@ -29,6 +29,10 @@ describe("serving the web app", () => {
       expect(res.body.error.code).toBe("NOT_FOUND");
     }
   });
+
+  it("forbids proxies to cache API answers", async () => {
+    expect((await request(app).get("/api/courts")).get("Cache-Control")).toBe("no-store");
+  });
 });
 
 describe("login limit behind a proxy", () => {

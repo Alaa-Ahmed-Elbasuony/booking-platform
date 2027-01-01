@@ -47,6 +47,10 @@ The `Dockerfile` builds one image that serves the React app and the API.
 `render.yaml` describes it for [Render](https://render.com), with the database
 on [Neon](https://neon.com). Pushes to `main` deploy after CI passes.
 
+The public site is on [Vercel](https://vercel.com), which serves `web` and passes
+`/api` on to Render. Pages open at once even while the free server is asleep, and
+visitors whose network cannot reach Render can still use the site.
+
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL. On Neon use the direct string, without `-pooler`: it also runs migrations |
@@ -58,7 +62,8 @@ on [Neon](https://neon.com). Pushes to `main` deploy after CI passes.
 
 ### Online payment
 
-1. Copy the test secret key from the Stripe dashboard into `STRIPE_SECRET_KEY`.
+1. Copy the test secret key from the Stripe dashboard into `STRIPE_SECRET_KEY`, and
+   set `APP_URL` to the public address, where players return after paying.
 2. Add a webhook endpoint for `checkout.session.completed` that points to
    `https://YOUR-APP/api/payments/webhook`, and copy its secret into `STRIPE_WEBHOOK_SECRET`.
    Locally, `stripe listen --forward-to localhost:4000/api/payments/webhook` prints one.
