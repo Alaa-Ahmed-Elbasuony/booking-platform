@@ -61,6 +61,23 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           {isNew ? "Create account" : "Log in"}
         </Button>
       </form>
+      {!isNew && import.meta.env.VITE_DEMO === "true" && (
+        <div className="mb-6 rounded-xl border border-line bg-white p-4">
+          <p className="mb-3 font-medium">Just looking? Try a demo account</p>
+          <div className="flex gap-2">
+            {["player", "owner"].map((role) => (
+              <Button
+                key={role}
+                kind="secondary"
+                disabled={submit.isPending}
+                onClick={() => submit.mutate({ email: `${role}@demo.example`, password: "demo-password" })}
+              >
+                Demo {role}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="text-soft">
         {isNew ? "Already have an account? " : "New here? "}
         <Link to={isNew ? "/login" : "/register"} state={location.state} className="text-pitch underline">

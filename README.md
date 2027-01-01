@@ -41,6 +41,19 @@ npm run dev               # http://localhost:5173
 Tests use their own databases, `booking_test` and `booking_e2e`. On Windows, if Vitest says it
 "failed to find the runner", open the folder with a capital drive letter (`cd C:\...`).
 
+## Deploy it
+
+The `Dockerfile` builds one image that serves the React app and the API.
+`render.yaml` describes it for [Render](https://render.com), with the database
+on [Neon](https://neon.com). Pushes to `main` deploy after CI passes.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL. On Neon use the direct string, without `-pooler`: it also runs migrations |
+| `JWT_SECRET` | At least 32 random characters |
+| `TRUST_PROXY` | Number of proxies in front of the app, used to find a visitor's real IP |
+| `SEED_DEMO` | `true` adds public demo accounts and courts |
+
 ## API
 
 | Method | Path | Access |

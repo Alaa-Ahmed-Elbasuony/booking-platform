@@ -1,8 +1,12 @@
 import { createApp } from "./app.js";
 import { db } from "./db.js";
+import { seedDemo } from "./demo.js";
 import { env } from "./env.js";
 
-const server = createApp().listen(env.PORT, (err) => {
+if (env.SEED_DEMO) await seedDemo();
+
+const app = createApp({ trustProxy: env.TRUST_PROXY, webDist: env.WEB_DIST });
+const server = app.listen(env.PORT, (err) => {
   if (err) throw err;
   console.log(`API on http://localhost:${env.PORT}`);
 });

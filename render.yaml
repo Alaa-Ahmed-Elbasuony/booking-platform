@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: booking-platform
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    # Deploy a commit only after GitHub Actions passes on it.
+    autoDeployTrigger: checksPass
+    envVars:
+      # Render asks for this once. Use Neon's direct connection string.
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: 1
+      - key: SEED_DEMO
+        value: "true"

@@ -19,13 +19,18 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+// OWASP's argon2id minimum. The library default uses 64 MB per login, and a
+// few at once would fill a small server's memory.
+export const hashPassword = (password: string) =>
+  argon2.hash(password, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+
 // Verified when the email is unknown, so both failures take the same time
 // and response time does not reveal which emails are registered.
-const dummyHash = argon2.hash("not-a-real-password");
+const dummyHash = hashPassword("not-a-real-password");
 
 export async function register(input: z.infer<typeof registerSchema>): Promise<User> {
   const { password, ...data } = input;
-  const passwordHash = await argon2.hash(password);
+  const passwordHash = await hashPassword(password);
   try {
     return await db.user.create({ data: { ...data, passwordHash } });
   } catch (err) {
