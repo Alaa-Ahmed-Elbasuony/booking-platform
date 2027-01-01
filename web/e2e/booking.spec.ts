@@ -217,3 +217,22 @@ test("an owner edits a court, and a player cannot open owner pages", async ({ br
   await player.goto(`/courts/${id}`);
   await expect(player.getByText("19.99 EGP per hour")).toBeVisible();
 });
+
+test("a page that crashes says so, and the rest of the site still works", async ({ browser }) => {
+  const [owner, visitor] = await Promise.all([newPerson(browser), newPerson(browser)]);
+  const id = await createCourt(owner, "Giza");
+
+  // A date the page cannot format makes React throw while drawing it.
+  const broken = { startsAt: "not a date", endsAt: "not a date", available: true };
+  await visitor.route("**/api/courts/*/slots?*", (route) => route.fulfill({ json: { slots: [broken] } }));
+  await visitor.goto(`/courts/${id}`);
+  await expect(visitor.getByRole("heading", { name: "This page stopped working" })).toBeVisible();
+
+  await visitor.getByRole("link", { name: "Courts", exact: true }).click();
+  await expect(visitor.getByRole("heading", { name: "Find a court" })).toBeVisible();
+
+  // Old browsers lack this, and it fails outside any page: the app itself.
+  await visitor.addInitScript(() => Object.defineProperty(navigator, "locks", { value: undefined }));
+  await visitor.reload();
+  await expect(visitor.getByRole("button", { name: "Reload the page" })).toBeVisible();
+});

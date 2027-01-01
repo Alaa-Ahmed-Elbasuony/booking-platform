@@ -75,24 +75,49 @@ describe("login", () => {
 });
 
 describe("refresh and logout", () => {
-  it("rotates the token, and revokes the session when an old one is reused", async () => {
-    const first = refreshCookie(await post("/api/auth/register", newUser()));
+  it("rotates the token, and revokes the session when an old one is reused later", async () => {
+    const signedUp = await post("/api/auth/register", newUser());
+    const first = refreshCookie(signedUp);
 
     const rotated = await post("/api/auth/refresh", {}, first);
     expect(rotated.status).toBe(200);
     const second = refreshCookie(rotated);
     expect(second).not.toBe(first);
 
+    await db.refreshToken.updateMany({
+      where: { userId: signedUp.body.user.id, rotatedAt: { not: null } },
+      data: { rotatedAt: new Date(Date.now() - 31_000) },
+    });
     expect((await post("/api/auth/refresh", {}, first)).status).toBe(401);
     expect((await post("/api/auth/refresh", {}, second)).status).toBe(401);
   });
 
-  it("lets a token win at most once under simultaneous use", async () => {
+  it("keeps the session when the answer to a refresh is lost", async () => {
     const cookie = refreshCookie(await post("/api/auth/register", newUser()));
-    const results = await Promise.all(
-      Array.from({ length: 10 }, () => post("/api/auth/refresh", {}, cookie)),
-    );
-    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    await post("/api/auth/refresh", {}, cookie); // the browser never gets this answer
+
+    const retry = await post("/api/auth/refresh", {}, cookie);
+    expect(retry.status).toBe(200);
+    expect((await post("/api/auth/refresh", {}, refreshCookie(retry))).status).toBe(200);
+  });
+
+  it("does not let a just-replaced token back in after logout", async () => {
+    const first = refreshCookie(await post("/api/auth/register", newUser()));
+    const second = refreshCookie(await post("/api/auth/refresh", {}, first));
+    await post("/api/auth/logout", {}, second);
+    expect((await post("/api/auth/refresh", {}, first)).status).toBe(401);
+  });
+
+  it("leaves no working token when a logout races with refreshes", async () => {
+    const cookie = refreshCookie(await post("/api/auth/register", newUser()));
+    const [, ...refreshes] = await Promise.all([
+      post("/api/auth/logout", {}, cookie),
+      ...Array.from({ length: 8 }, () => post("/api/auth/refresh", {}, cookie)),
+    ]);
+    const issued = refreshes.filter((res) => res.status === 200).map(refreshCookie);
+    for (const token of [cookie, ...issued]) {
+      expect((await post("/api/auth/refresh", {}, token)).status).toBe(401);
+    }
   });
 
   it("rejects an expired refresh token", async () => {

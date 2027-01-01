@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isInBookingWindow, isSlotStart } from "../courts/slots.js";
-import { db } from "../db.js";
+import { db, lockUser } from "../db.js";
 import { HttpError } from "../errors.js";
 import { courtChanged } from "../events.js";
 import { Prisma } from "../generated/prisma/client.js";
@@ -10,6 +10,7 @@ import { recordPayment, refundIfOwed } from "../payments/service.js";
 const HOUR_MS = 60 * 60 * 1000;
 const HOLD_MS = 10 * 60 * 1000;
 const MAX_HOLDS = 3;
+const MAX_UPCOMING = 5;
 
 export const createBookingSchema = z.object({
   courtId: z.uuid(),
@@ -70,6 +71,9 @@ async function reserveSlot(
   try {
     return await db.$transaction(
       async (tx) => {
+        // The limits below count this player's bookings on every court, so two of
+        // them must not count at once. Always the player first, then the court.
+        await lockUser(tx, playerId);
         // Queue bookings for the same court. The exclusion constraint alone is
         // correct, but simultaneous inserts can deadlock on it, and Postgres
         // then needs about a second to clear each one.
@@ -98,6 +102,22 @@ async function reserveSlot(
           if (holds >= MAX_HOLDS) {
             throw new HttpError(409, "TOO_MANY_HOLDS", "Pay for or cancel your other bookings first");
           }
+        }
+
+        // Without this, one account could fill a court for a whole month.
+        const upcoming = await tx.booking.count({
+          where: {
+            playerId,
+            status: { in: ["PENDING", "CONFIRMED"] },
+            startsAt: { gt: new Date() },
+          },
+        });
+        if (upcoming >= MAX_UPCOMING) {
+          throw new HttpError(
+            409,
+            "TOO_MANY_BOOKINGS",
+            `You can have ${MAX_UPCOMING} upcoming bookings. Cancel one to book another`,
+          );
         }
 
         return tx.booking.create({

@@ -12,3 +12,10 @@ export const db = new PrismaClient({
   // Payment references are for us, so no API answer includes them by accident.
   omit: { booking: { checkoutSessionId: true, paymentId: true } },
 });
+
+/** What `db` and a transaction on it have in common, as far as we need. */
+export type Tx = Pick<typeof db, "refreshToken" | "$queryRaw">;
+
+/** Makes transactions about the same user take turns, until this one ends. */
+export const lockUser = (tx: Tx, userId: string) =>
+  tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;

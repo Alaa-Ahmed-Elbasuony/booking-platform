@@ -58,6 +58,8 @@ function stopListeningIfUnused() {
 
 /** Keeps the response open and sends a line whenever the court changes. */
 export async function streamCourt(courtId: string, res: Response) {
+  // Already left: "close" has fired and will not fire again to clean up.
+  if (res.destroyed) return;
   streams.set(res, courtId);
   const heartbeat = setInterval(() => res.headersSent && res.write(": ping\n\n"), HEARTBEAT_MS);
   const goodbye = setTimeout(() => res.end(), MAX_STREAM_MS);

@@ -79,6 +79,25 @@ it("rejects times that are not bookable", async () => {
   }
 });
 
+it("limits how many upcoming bookings one player can have", async () => {
+  for (const i of [0, 1, 2, 3, 4]) expect((await book(i)).status).toBe(201);
+  const refused = await book(5);
+  expect(refused.status).toBe(409);
+  expect(refused.body.error.code).toBe("TOO_MANY_BOOKINGS");
+
+  const [booking] = (await player.get("/api/bookings")).body.bookings;
+  await player.post(`/api/bookings/${booking.id}/cancel`);
+  expect((await book(5)).status).toBe(201);
+});
+
+it("keeps the limit when one player books many courts at once", async () => {
+  const courts = await Promise.all(
+    Array.from({ length: 10 }, async () => (await owner.post("/api/courts", courtInput())).body.court.id),
+  );
+  const results = await Promise.all(courts.map((id) => book(0, { courtId: id })));
+  expect(results.filter((res) => res.status === 201)).toHaveLength(5);
+});
+
 it("allows booking for players only", async () => {
   expect((await book(0, {}, owner)).status).toBe(403);
 });
