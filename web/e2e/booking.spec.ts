@@ -78,18 +78,78 @@ test("the slower of two players is told the slot is gone", async ({ browser }) =
   const [owner, fast, slow] = people as [Page, Page, Page];
   const id = await createCourt(owner, "Giza");
 
+  await slow.route("**/api/courts/*/events", (route) => route.abort());
   for (const page of [fast, slow]) {
     await page.goto("/register");
     await register(page, "Player", "Book courts");
     await page.goto(`/courts/${id}?date=${tomorrow()}`);
     await slot(page, "8:00 pm").click();
   }
+  // Without live updates, the slow player's page still shows the slot as free.
   await fast.getByRole("button", { name: "Book now" }).click();
   await expect(fast.getByText(/Booked for/)).toBeVisible();
 
   await slow.getByRole("button", { name: "Book now" }).click();
   await expect(slow.getByRole("alert")).toHaveText("Someone just booked this slot");
   await expect(slot(slow, "8:00 pm")).toBeDisabled();
+});
+
+test("a booking shows up live for everyone looking at the court", async ({ browser }) => {
+  const people = await Promise.all([1, 2, 3].map(() => newPerson(browser)));
+  const [owner, player, visitor] = people as [Page, Page, Page];
+  const id = await createCourt(owner, "Giza");
+  await owner.getByLabel("Day").fill(tomorrow());
+  await expect(owner.getByText("No bookings on this day.")).toBeVisible();
+
+  await player.goto("/register");
+  await register(player, "Live Player", "Book courts");
+  for (const page of [player, visitor]) await page.goto(`/courts/${id}?date=${tomorrow()}`);
+  await slot(visitor, "9:00 pm").click();
+  await expect(visitor.getByLabel("Duration")).toBeVisible();
+
+  await slot(player, "9:00 pm").click();
+  await player.getByRole("button", { name: "Book now" }).click();
+  // Well under the 30-second polling fallback.
+  await expect(slot(visitor, "9:00 pm")).toBeDisabled();
+  await expect(visitor.getByLabel("Duration")).toBeHidden();
+  await expect(owner.getByText("Live Player")).toBeVisible();
+});
+
+// Stripe's own page is not ours to test, so its answers are faked here.
+test("an unpaid booking leads to the payment page and back", async ({ browser }) => {
+  const [owner, player] = await Promise.all([newPerson(browser), newPerson(browser)]);
+  const id = await createCourt(owner, "Giza");
+  await player.goto("/register");
+  await register(player, "Paying Player", "Book courts");
+
+  let status = "PENDING";
+  const booking = { id: "b1", courtId: id, totalPrice: 25050, refundedAt: null, startsAt: `${tomorrow()}T15:00:00Z`, endsAt: `${tomorrow()}T16:00:00Z` };
+  const checkoutUrl = "https://checkout.test/pay";
+  await player.route("https://checkout.test/pay", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Pay here</h1>" }));
+  await player.route("**/api/bookings/b1/checkout", (route) => route.fulfill({ json: { checkoutUrl } }));
+  await player.route("**/api/bookings", (route) =>
+    route.fulfill({
+      json:
+        route.request().method() === "POST"
+          ? { booking: { ...booking, status }, checkoutUrl }
+          : { bookings: [{ ...booking, status, court: { id, name: "Champions Court", city: "Giza" } }] },
+    }),
+  );
+
+  await player.goto(`/courts/${id}?date=${tomorrow()}`);
+  await slot(player, "5:00 pm").click();
+  await player.getByRole("button", { name: "Book now" }).click();
+  await expect(player.getByRole("heading", { name: "Pay here" })).toBeVisible();
+
+  await player.goto("/bookings");
+  await player.getByRole("button", { name: "Pay now" }).click();
+  await expect(player.getByRole("heading", { name: "Pay here" })).toBeVisible();
+
+  await player.goto("/bookings?paid=1");
+  await expect(player.getByText("We are confirming your payment")).toBeVisible();
+  await expect(player.getByRole("button", { name: "Pay now" })).toBeHidden();
+  status = "CONFIRMED";
+  await expect(player.getByText("We are confirming your payment")).toBeHidden();
 });
 
 test("the session survives reloads and several tabs opening at once", async ({ browser }) => {

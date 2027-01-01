@@ -53,6 +53,16 @@ on [Neon](https://neon.com). Pushes to `main` deploy after CI passes.
 | `JWT_SECRET` | At least 32 random characters |
 | `TRUST_PROXY` | Number of proxies in front of the app, used to find a visitor's real IP |
 | `SEED_DEMO` | `true` adds public demo accounts and courts |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional, test mode only. Without them players pay at the court |
+| `RESEND_API_KEY`, `MAIL_FROM` | Optional. Without them reminder emails are only logged |
+
+### Online payment
+
+1. Copy the test secret key from the Stripe dashboard into `STRIPE_SECRET_KEY`.
+2. Add a webhook endpoint for `checkout.session.completed` that points to
+   `https://YOUR-APP/api/payments/webhook`, and copy its secret into `STRIPE_WEBHOOK_SECRET`.
+   Locally, `stripe listen --forward-to localhost:4000/api/payments/webhook` prints one.
+3. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 
 ## API
 
@@ -73,6 +83,9 @@ on [Neon](https://neon.com). Pushes to `main` deploy after CI passes.
 | GET | `/api/courts/:id/bookings?date=YYYY-MM-DD` | This court's owner |
 | POST | `/api/bookings` | Player |
 | GET | `/api/bookings` | Player |
+| POST | `/api/bookings/:id/checkout` | The player who booked |
+| GET | `/api/courts/:id/events` | Public, server-sent events |
+| POST | `/api/payments/webhook` | Stripe, by signature |
 | POST | `/api/bookings/:id/cancel` | The player who booked, or the court's owner |
 
 Prices are in piastres. `opensAt` and `closesAt` are minutes after midnight in

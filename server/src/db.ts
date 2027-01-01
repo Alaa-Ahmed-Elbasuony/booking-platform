@@ -4,4 +4,6 @@ import { PrismaClient } from "./generated/prisma/client.js";
 
 export const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
+  // Payment references are for us, so no API answer includes them by accident.
+  omit: { booking: { checkoutSessionId: true, paymentId: true } },
 });

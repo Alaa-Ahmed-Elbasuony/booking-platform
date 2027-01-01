@@ -8,6 +8,7 @@ import { bookingRoutes } from "./bookings/routes.js";
 import { courtRoutes } from "./courts/routes.js";
 import { HttpError } from "./errors.js";
 import { errorHandler } from "./middleware/error-handler.js";
+import { paymentRoutes } from "./payments/routes.js";
 
 // Separate from server.ts so tests can use the app without opening a port.
 type Options = { loginLimit?: number; trustProxy?: number; webDist?: string };
@@ -21,6 +22,8 @@ export function createApp({ loginLimit = 20, trustProxy = 0, webDist }: Options 
   app.set("trust proxy", trustProxy);
 
   app.use(helmet());
+  // Before express.json(): the webhook needs the raw body.
+  app.use("/api/payments", paymentRoutes);
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
 

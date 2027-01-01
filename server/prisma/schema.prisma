@@ -51,6 +51,7 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
+  @@index([expiresAt])
   @@index([userId])
   @@map("refresh_tokens")
 }
@@ -87,6 +88,15 @@ model Booking {
   status     BookingStatus @default(PENDING)
   /// Copied at booking time, so later price changes do not alter it.
   totalPrice Int           @map("total_price")
+
+  /// Set while PENDING: when an unpaid slot is given back.
+  holdExpiresAt     DateTime? @map("hold_expires_at") @db.Timestamptz(3)
+  checkoutSessionId String?   @unique @map("checkout_session_id")
+  /// Set once paid. Paid but not CONFIRMED means a refund is owed.
+  paymentId         String?   @unique @map("payment_id")
+  refundedAt        DateTime? @map("refunded_at") @db.Timestamptz(3)
+  remindedAt        DateTime? @map("reminded_at") @db.Timestamptz(3)
+
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   court  Court @relation(fields: [courtId], references: [id], onDelete: Restrict)
@@ -94,5 +104,6 @@ model Booking {
 
   @@index([playerId])
   @@index([courtId, startsAt])
+  @@index([status, holdExpiresAt])
   @@map("bookings")
 }

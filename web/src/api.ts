@@ -20,7 +20,10 @@ export type Booking = {
   endsAt: string;
   status: "PENDING" | "CONFIRMED" | "CANCELLED" | "EXPIRED";
   totalPrice: number;
+  refundedAt: string | null;
 };
+/** With a checkoutUrl, the booking is only held until it is paid there. */
+export type NewBooking = { booking: Booking; checkoutUrl: string | null };
 export type MyBooking = Booking & { court: Pick<Court, "id" | "name" | "city"> };
 export type CourtBooking = Booking & { player: Pick<User, "id" | "name"> };
 

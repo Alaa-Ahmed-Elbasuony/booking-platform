@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
-import { type Booking, type Court, type Slot, api } from "../api";
+import { type Court, type NewBooking, type Slot, api } from "../api";
 import { useAuth } from "../auth";
 import { Button, Empty, ErrorNote, Loading, buttonClass, inputClass } from "../components/ui";
 import { addDays, cairoDate, currentWorkingDate, formatDay, formatPrice, formatTime, freeHoursFrom } from "../format";
+import { useCourtEvents } from "../useCourtEvents";
 
 export function CourtPage() {
   const { id } = useParams();
@@ -52,6 +53,7 @@ function SlotPicker({ court, date }: { court: Court; date: string }) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
   const [hours, setHours] = useState(1);
+  useCourtEvents(court.id);
 
   const { data, error, isPending } = useQuery({
     queryKey: ["slots", court.id, date],
@@ -61,7 +63,10 @@ function SlotPicker({ court, date }: { court: Court; date: string }) {
 
   const book = useMutation({
     mutationFn: (input: { startsAt: string; hours: number }) =>
-      api<{ booking: Booking }>("/bookings", "POST", { courtId: court.id, ...input }),
+      api<NewBooking>("/bookings", "POST", { courtId: court.id, ...input }),
+    onSuccess: ({ checkoutUrl }) => {
+      if (checkoutUrl) window.location.assign(checkoutUrl);
+    },
     // On failure too: someone else may have just taken the slot.
     onSettled: () => {
       setSelected(null);
@@ -77,7 +82,7 @@ function SlotPicker({ court, date }: { court: Court; date: string }) {
 
   const { slots } = data;
   // Worked out from fresh data, so a slot that gets taken deselects itself.
-  const index = slots.findIndex((slot) => slot.startsAt === selected);
+  const index = slots.findIndex((slot) => slot.available && slot.startsAt === selected);
   const maxHours = index < 0 ? 0 : freeHoursFrom(slots, index);
   const chosenHours = Math.min(hours, maxHours);
   const start = slots[index];
@@ -121,7 +126,8 @@ function SlotPicker({ court, date }: { court: Court; date: string }) {
 
       <div className="mt-6 space-y-4">
         <ErrorNote error={book.error} />
-        {book.data && (
+        {book.data?.checkoutUrl && <p role="status">Taking you to the payment page…</p>}
+        {book.data && !book.data.checkoutUrl && (
           <p role="status" className="rounded-lg bg-pitch-pale px-4 py-3">
             Booked for {formatDay(book.data.booking.startsAt)}, {formatTime(book.data.booking.startsAt)} to{" "}
             {formatTime(book.data.booking.endsAt)}. You pay at the court.{" "}

@@ -5,6 +5,7 @@ import { type Court, type CourtBooking, type CourtInput, api } from "../api";
 import { BookingRow } from "../components/BookingRow";
 import { Button, Empty, ErrorNote, Field, Loading, buttonClass, inputClass } from "../components/ui";
 import { currentWorkingDate, formatPrice, minutesToClock, toCourtHours } from "../format";
+import { useCourtEvents } from "../useCourtEvents";
 
 export function OwnerCourtsPage() {
   const { data, error, isPending } = useQuery({
@@ -87,6 +88,7 @@ export function OwnerCourtPage() {
 
 function DayBookings({ court }: { court: Court }) {
   const [date, setDate] = useState(() => currentWorkingDate(court));
+  useCourtEvents(court.id);
   const { data, error, isPending } = useQuery({
     queryKey: ["bookings", "court", court.id, date],
     queryFn: () => api<{ bookings: CourtBooking[] }>(`/courts/${court.id}/bookings?date=${date}`),

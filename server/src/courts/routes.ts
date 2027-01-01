@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { streamCourt } from "../events.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { idSchema } from "../validation.js";
 import {
@@ -45,6 +46,12 @@ courtRoutes.patch("/:id", requireAuth, ownerOnly, async (req, res) => {
 courtRoutes.get("/:id/slots", async (req, res) => {
   const { id } = idSchema.parse(req.params);
   res.json({ slots: await getSlots(id, dateSchema.parse(req.query).date) });
+});
+
+courtRoutes.get("/:id/events", async (req, res) => {
+  const { id } = idSchema.parse(req.params);
+  await getCourt(id);
+  streamCourt(id, res);
 });
 
 courtRoutes.get("/:id/bookings", requireAuth, ownerOnly, async (req, res) => {

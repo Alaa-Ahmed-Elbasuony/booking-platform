@@ -4,8 +4,17 @@ import { type Booking, api } from "../api";
 import { formatDay, formatPrice, formatTime } from "../format";
 import { Button, ErrorNote } from "./ui";
 
+type Props = { booking: Booking; children: ReactNode; canPay?: boolean };
+
+function statusText({ status, refundedAt }: Booking): string {
+  if (status === "CONFIRMED") return "Past";
+  if (status === "PENDING") return "Waiting for payment";
+  if (refundedAt) return "Cancelled, refunded";
+  return status === "EXPIRED" ? "Not paid in time" : "Cancelled";
+}
+
 /** Used by players for their bookings and by owners for a court's bookings. */
-export function BookingRow({ booking, children }: { booking: Booking; children: ReactNode }) {
+export function BookingRow({ booking, children, canPay = false }: Props) {
   const queryClient = useQueryClient();
   const cancel = useMutation({
     mutationFn: () => api(`/bookings/${booking.id}/cancel`, "POST"),
@@ -15,6 +24,11 @@ export function BookingRow({ booking, children }: { booking: Booking; children: 
         queryClient.invalidateQueries({ queryKey: ["bookings"] }),
         queryClient.invalidateQueries({ queryKey: ["slots"] }),
       ]),
+  });
+  const pay = useMutation({
+    mutationFn: () => api<{ checkoutUrl: string }>(`/bookings/${booking.id}/checkout`, "POST"),
+    onSuccess: ({ checkoutUrl }) => window.location.assign(checkoutUrl),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["bookings"] }),
   });
   const active = booking.status === "CONFIRMED" || booking.status === "PENDING";
   const upcoming = new Date(booking.startsAt) > new Date();
@@ -29,22 +43,30 @@ export function BookingRow({ booking, children }: { booking: Booking; children: 
             {" · "}
             {formatPrice(booking.totalPrice)}
           </p>
+          {booking.status === "PENDING" && <p>Held for 10 minutes, waiting for payment</p>}
         </div>
         {active && upcoming ? (
-          <Button
-            kind="danger"
-            disabled={cancel.isPending}
-            onClick={() => window.confirm("Cancel this booking?") && cancel.mutate()}
-          >
-            Cancel booking
-          </Button>
+          <div className="flex gap-2">
+            {canPay && booking.status === "PENDING" && (
+              <Button disabled={pay.isPending} onClick={() => pay.mutate()}>
+                Pay now
+              </Button>
+            )}
+            <Button
+              kind="danger"
+              disabled={cancel.isPending}
+              onClick={() => window.confirm("Cancel this booking?") && cancel.mutate()}
+            >
+              Cancel booking
+            </Button>
+          </div>
         ) : (
-          <span className="text-soft">{active ? "Past" : "Cancelled"}</span>
+          <span className="text-soft">{statusText(booking)}</span>
         )}
       </div>
-      {cancel.error && (
+      {(cancel.error ?? pay.error) && (
         <div className="mt-3">
-          <ErrorNote error={cancel.error} />
+          <ErrorNote error={cancel.error ?? pay.error} />
         </div>
       )}
     </li>

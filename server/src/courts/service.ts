@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "../db.js";
 import { HttpError } from "../errors.js";
+import { courtChanged } from "../events.js";
 import type { Court } from "../generated/prisma/client.js";
 import { isInBookingWindow, slotsForDay, workingDay } from "./slots.js";
 
@@ -77,7 +78,9 @@ export async function updateCourt(
 ) {
   const court = await getOwnedCourt(id, ownerId);
   checkHours({ ...court, ...input });
-  return db.court.update({ where: { id }, data: input });
+  const updated = await db.court.update({ where: { id }, data: input });
+  courtChanged(id);
+  return updated;
 }
 
 export async function getSlots(id: string, date: Temporal.PlainDate) {
