@@ -9,9 +9,9 @@ async function newPerson(browser: Browser): Promise<Page> {
   return page;
 }
 
-async function register(page: Page, name: string, role: "Book courts" | "List my courts") {
+async function register(page: Page, name: string, role?: "I'm a player" | "I own a court") {
   const email = `${randomUUID()}@example.com`;
-  await page.getByLabel(role).check();
+  if (role) await page.getByLabel(role).check();
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
@@ -23,7 +23,7 @@ async function register(page: Page, name: string, role: "Book courts" | "List my
 /** Creates a court through the owner's screens and returns its id. */
 async function createCourt(page: Page, city: string) {
   await page.goto("/register");
-  await register(page, "Omar Owner", "List my courts");
+  await register(page, "Omar Owner", "I own a court");
   await page.getByRole("link", { name: "Add a court" }).click();
   await page.getByLabel("Name").fill("Champions Court");
   await page.getByLabel("City").fill(city);
@@ -51,14 +51,16 @@ test("a player finds a court, signs up midway, books, and cancels", async ({ bro
   await results.click();
   await player.getByLabel("Date").fill(tomorrow());
   await slot(player, "5:00 pm").click();
+  await player.getByRole("radio", { name: "2 hours" }).check();
   await player.getByRole("link", { name: "Log in to book" }).click();
   await player.getByRole("main").getByRole("link", { name: "Create an account" }).click();
-  await register(player, "Salma Player", "Book courts");
+  // Already booking, so nobody asks whether this is a player.
+  await expect(player.getByRole("radio")).toHaveCount(0);
+  await register(player, "Salma Player");
 
-  // Signing up leads back to the same court and date.
+  // Signing up leads back to the same court, date and time.
   await expect(player.getByLabel("Date")).toHaveValue(tomorrow());
-  await slot(player, "5:00 pm").click();
-  await player.getByRole("radio", { name: "2 hours" }).check();
+  await expect(player.getByRole("radio", { name: "2 hours" })).toBeChecked();
   await expect(player.getByText("501 EGP")).toBeVisible();
   await player.getByRole("button", { name: "Book now" }).click();
   await expect(player.getByText(/Booked for .* 5:00 pm to 7:00 pm/)).toBeVisible();
@@ -81,7 +83,7 @@ test("the slower of two players is told the slot is gone", async ({ browser }) =
   await slow.route("**/api/courts/*/events", (route) => route.abort());
   for (const page of [fast, slow]) {
     await page.goto("/register");
-    await register(page, "Player", "Book courts");
+    await register(page, "Player", "I'm a player");
     await page.goto(`/courts/${id}?date=${tomorrow()}`);
     await slot(page, "8:00 pm").click();
   }
@@ -102,7 +104,7 @@ test("a booking shows up live for everyone looking at the court", async ({ brows
   await expect(owner.getByText("No bookings on this day.")).toBeVisible();
 
   await player.goto("/register");
-  await register(player, "Live Player", "Book courts");
+  await register(player, "Live Player", "I'm a player");
   for (const page of [player, visitor]) await page.goto(`/courts/${id}?date=${tomorrow()}`);
   await slot(visitor, "9:00 pm").click();
   await expect(visitor.getByLabel("Duration")).toBeVisible();
@@ -120,7 +122,7 @@ test("an unpaid booking leads to the payment page and back", async ({ browser })
   const [owner, player] = await Promise.all([newPerson(browser), newPerson(browser)]);
   const id = await createCourt(owner, "Giza");
   await player.goto("/register");
-  await register(player, "Paying Player", "Book courts");
+  await register(player, "Paying Player", "I'm a player");
 
   let status = "PENDING";
   const booking = { id: "b1", courtId: id, totalPrice: 25050, refundedAt: null, startsAt: `${tomorrow()}T15:00:00Z`, endsAt: `${tomorrow()}T16:00:00Z` };
@@ -155,7 +157,7 @@ test("an unpaid booking leads to the payment page and back", async ({ browser })
 test("the session survives reloads and several tabs opening at once", async ({ browser }) => {
   const page = await newPerson(browser);
   await page.goto("/register");
-  await register(page, "Tab Player", "Book courts");
+  await register(page, "Tab Player", "I'm a player");
 
   // Each new tab refreshes on load, all sharing one single-use cookie.
   const tabs = await Promise.all(Array.from({ length: 4 }, () => page.context().newPage()));
@@ -169,6 +171,38 @@ test("the session survives reloads and several tabs opening at once", async ({ b
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test("the sign-up and login forms explain mistakes and keep what was typed", async ({ page }) => {
+  await page.goto("/register");
+  const email = await register(page, "Form Player", "I'm a player");
+  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("link", { name: "Sign up" }).click();
+
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Enter your name, at least 2 letters")).toBeVisible();
+  await expect(page.getByLabel("Name")).toBeFocused();
+
+  await page.getByLabel("Name").fill("Form Player");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("short");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Use at least 8 characters")).toBeVisible();
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  // The email is taken, so offer a login with it already filled in.
+  await page.getByRole("link", { name: "Log in with this email" }).click();
+  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await expect(page.getByLabel("Password")).toBeFocused();
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "text");
+  await page.getByRole("main").getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Wrong email or password");
+  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password").press("Enter");
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+});
+
 test("an owner edits a court, and a player cannot open owner pages", async ({ browser }) => {
   const [owner, player] = await Promise.all([newPerson(browser), newPerson(browser)]);
   const id = await createCourt(owner, "Tanta");
@@ -177,7 +211,7 @@ test("an owner edits a court, and a player cannot open owner pages", async ({ br
   await expect(owner.getByText("Saved")).toBeVisible();
 
   await player.goto("/register");
-  await register(player, "Player", "Book courts");
+  await register(player, "Player", "I'm a player");
   await player.goto(`/owner/courts/${id}`);
   await expect(player.getByRole("heading", { name: "Find a court" })).toBeVisible();
   await player.goto(`/courts/${id}`);

@@ -67,8 +67,10 @@ function SlotPicker({ court, date }: { court: Court; date: string }) {
   const { user } = useAuth();
   const location = useLocation();
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<string | null>(null);
-  const [hours, setHours] = useState(1);
+  // A visitor who had to log in comes back with their choice in the URL.
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(params.get("slot"));
+  const [hours, setHours] = useState(() => [1, 2, 3].find((n) => String(n) === params.get("hours")) ?? 1);
   useCourtEvents(court.id);
 
   const { data, error, isPending } = useQuery({
@@ -103,6 +105,8 @@ function SlotPicker({ court, date }: { court: Court; date: string }) {
   const chosenHours = Math.min(hours, maxHours);
   const start = slots[index];
   const end = slots[index + chosenHours - 1];
+
+  const choice = new URLSearchParams({ date, slot: selected ?? "", hours: String(chosenHours) });
 
   function select(startsAt: string) {
     book.reset();
@@ -200,7 +204,11 @@ function SlotPicker({ court, date }: { court: Court; date: string }) {
               ))}
             </fieldset>
             {!user && (
-              <Link to="/login" state={{ from: location }} className={`${buttonClass()} w-full`}>
+              <Link
+                to="/login"
+                state={{ from: { ...location, search: `?${choice}` } }}
+                className={`${buttonClass()} w-full`}
+              >
                 Log in to book
               </Link>
             )}

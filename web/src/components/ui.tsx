@@ -15,27 +15,39 @@ export function Button({ kind, ...props }: ComponentProps<"button"> & { kind?: k
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-ink placeholder:text-soft hover:border-pitch";
+  "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-ink placeholder:text-soft hover:border-pitch aria-invalid:border-danger";
 
-type FieldProps = ComponentProps<"input"> & { label: string; name: string; hint?: string; error?: unknown };
+type FieldProps = ComponentProps<"input"> & {
+  label: string;
+  name: string;
+  hint?: string;
+  error?: unknown;
+  /** Found in the browser, so it wins over the server's older answer. */
+  problem?: string;
+  /** A small control inside the end of the input. */
+  trailing?: ReactNode;
+};
 
-/** Shows the server's message for this field under the input. */
-export function Field({ label, hint, error, ...props }: FieldProps) {
-  const problem = error instanceof ApiError ? error.fields[props.name]?.[0] : undefined;
+/** Shows what is wrong with this field right under the input. */
+export function Field({ label, hint, error, problem: localProblem, trailing, ...props }: FieldProps) {
+  const problem = localProblem ?? (error instanceof ApiError ? error.fields[props.name]?.[0] : undefined);
   const noteId = `${props.name}-note`;
   return (
     <div>
       <label htmlFor={props.name} className="mb-1 block font-medium">
         {label}
       </label>
-      <input
-        id={props.name}
-        required
-        aria-invalid={Boolean(problem)}
-        aria-describedby={problem || hint ? noteId : undefined}
-        {...props}
-        className={inputClass}
-      />
+      <div className="relative">
+        <input
+          id={props.name}
+          required
+          aria-invalid={Boolean(problem)}
+          aria-describedby={problem || hint ? noteId : undefined}
+          {...props}
+          className={`${inputClass} ${trailing ? "pr-20" : ""}`}
+        />
+        {trailing && <div className="absolute inset-y-0 right-1.5 flex items-center">{trailing}</div>}
+      </div>
       {(problem || hint) && (
         <p id={noteId} className={`mt-1 text-sm ${problem ? "text-danger" : "text-soft"}`}>
           {problem ?? hint}
@@ -64,16 +76,30 @@ export const Notice = ({ children }: { children: ReactNode }) => (
 );
 
 /** The free server sleeps when unused, so explain an unusually long wait. */
-export function Loading() {
+function useSlow() {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 4000);
     return () => clearTimeout(timer);
   }, []);
+  return slow;
+}
+
+const waking = "The server is waking up. This can take about a minute…";
+
+/** Render it only while waiting: it stays empty until the wait gets long. */
+export const WakingNote = () => (
+  <p role="status" className="text-center text-sm text-soft">
+    {useSlow() && waking}
+  </p>
+);
+
+export function Loading() {
+  const slow = useSlow();
   return (
     <p role="status" className="flex items-center gap-3 py-10 text-soft">
       <span className="size-5 rounded-full border-2 border-line border-t-pitch motion-safe:animate-spin" />
-      {slow ? "The server is waking up. This can take about a minute…" : "Loading…"}
+      {slow ? waking : "Loading…"}
     </p>
   );
 }
