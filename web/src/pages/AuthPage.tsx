@@ -1,0 +1,72 @@
+import { useMutation } from "@tanstack/react-query";
+import type { FormEvent } from "react";
+import { Link, type Location, Navigate, useLocation } from "react-router";
+import { signIn } from "../api";
+import { useAuth } from "../auth";
+import { Button, ErrorNote, Field } from "../components/ui";
+
+export function AuthPage({ mode }: { mode: "login" | "register" }) {
+  const isNew = mode === "register";
+  const { user } = useAuth();
+  const location = useLocation();
+  const from = (location.state as { from?: Location } | null)?.from;
+  const submit = useMutation({
+    mutationFn: (input: unknown) => signIn(isNew ? "/auth/register" : "/auth/login", input),
+  });
+
+  // Back to the page that asked for a login, such as a chosen court and date.
+  if (user) {
+    const home = user.role === "OWNER" ? "/owner" : "/";
+    return <Navigate to={from ? from.pathname + from.search : home} replace />;
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    submit.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+  }
+
+  return (
+    <div className="mx-auto max-w-sm">
+      <h1>{isNew ? "Create an account" : "Log in"}</h1>
+      <form onSubmit={onSubmit} className="my-6 space-y-4">
+        {isNew && (
+          <>
+            <fieldset>
+              <legend className="mb-1 font-medium">I want to</legend>
+              <div className="flex gap-6">
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="role" value="PLAYER" defaultChecked /> Book courts
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="role" value="OWNER" /> List my courts
+                </label>
+              </div>
+            </fieldset>
+            <Field label="Name" name="name" autoComplete="name" minLength={2} maxLength={80} error={submit.error} />
+          </>
+        )}
+        <Field label="Email" name="email" type="email" autoComplete="email" error={submit.error} />
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete={isNew ? "new-password" : "current-password"}
+          minLength={isNew ? 8 : undefined}
+          maxLength={128}
+          hint={isNew ? "At least 8 characters" : undefined}
+          error={submit.error}
+        />
+        <ErrorNote error={submit.error} />
+        <Button type="submit" disabled={submit.isPending}>
+          {isNew ? "Create account" : "Log in"}
+        </Button>
+      </form>
+      <p className="text-soft">
+        {isNew ? "Already have an account? " : "New here? "}
+        <Link to={isNew ? "/login" : "/register"} state={location.state} className="text-pitch underline">
+          {isNew ? "Log in" : "Create an account"}
+        </Link>
+      </p>
+    </div>
+  );
+}

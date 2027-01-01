@@ -3,3 +3,5 @@ dist/
 .env
 generated/
 *.log
+test-results/
+playwright-report/

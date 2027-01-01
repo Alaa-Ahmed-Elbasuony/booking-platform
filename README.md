@@ -2,7 +2,11 @@
 
 Football court booking: owners list courts, players book time slots.
 
-**Stack:** Node.js, Express, TypeScript, PostgreSQL, Prisma, Vitest, Docker
+**Backend:** Node.js, Express, TypeScript, PostgreSQL, Prisma
+
+**Frontend:** React, TypeScript, React Query, React Router, Tailwind CSS
+
+**Testing:** Vitest, Playwright, Docker
 
 Needs Node.js 26 or newer (for `Temporal`) and Docker.
 
@@ -18,7 +22,23 @@ npm run db:migrate
 npm run dev               # http://localhost:4000/health
 ```
 
-`npm test` uses its own `booking_test` database. On Windows, if Vitest says it
+In a second terminal:
+
+```bash
+cd web
+npm install
+npm run dev               # http://localhost:5173
+```
+
+## Test it
+
+| Command | Where | Checks |
+| --- | --- | --- |
+| `npm test` | `server` | API and database rules, on a real PostgreSQL |
+| `npm test` | `web` | Session refresh, dates and prices |
+| `npm run test:e2e` | `web` | Full journeys in a browser (Microsoft Edge) |
+
+Tests use their own databases, `booking_test` and `booking_e2e`. On Windows, if Vitest says it
 "failed to find the runner", open the folder with a capital drive letter (`cd C:\...`).
 
 ## API
