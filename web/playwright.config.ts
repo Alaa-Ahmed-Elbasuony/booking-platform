@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 const API_PORT = "4100";
 const WEB_PORT = "5174";
+const MAIL_PORT = "4101";
 
 // Its own ports and database, so it can run while you are developing.
 export default defineConfig({
@@ -16,6 +17,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: [
+    { command: "node e2e/fake-resend.mjs", url: `http://localhost:${MAIL_PORT}/emails`, env: { PORT: MAIL_PORT } },
     {
       command: "npx prisma migrate deploy && npx tsx src/server.ts",
       cwd: "../server",
@@ -25,6 +27,10 @@ export default defineConfig({
           process.env.E2E_DATABASE_URL ?? "postgresql://booking:booking@localhost:5433/booking_e2e",
         JWT_SECRET: "e2e-secret-that-is-at-least-32-characters",
         PORT: API_PORT,
+        APP_URL: `http://localhost:${WEB_PORT}`,
+        RESEND_URL: `http://localhost:${MAIL_PORT}`,
+        RESEND_API_KEY: "test",
+        MAIL_FROM: "Mal3ab <test@example.com>",
       },
     },
     {

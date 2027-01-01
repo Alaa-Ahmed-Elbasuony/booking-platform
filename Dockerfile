@@ -8,6 +8,9 @@ COPY web/ ./
 # Shows the "try the demo" buttons. Pair it with SEED_DEMO=true at runtime.
 ARG VITE_DEMO=true
 ENV VITE_DEMO=$VITE_DEMO
+# The public address, such as https://example.com, for link previews and search engines.
+ARG VITE_SITE_URL=
+ENV VITE_SITE_URL=$VITE_SITE_URL
 RUN npm run build
 
 FROM node:26-slim AS server

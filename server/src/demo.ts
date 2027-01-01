@@ -12,9 +12,11 @@ const courts = [
 
 async function ensureUser(email: string, name: string, role: "OWNER" | "PLAYER") {
   const existing = await db.user.findUnique({ where: { email } });
-  if (existing) return existing;
+  // These addresses have no inbox, so nobody could ever confirm them.
+  const emailVerifiedAt = existing?.emailVerifiedAt ?? new Date();
+  if (existing) return db.user.update({ where: { id: existing.id }, data: { emailVerifiedAt } });
   return db.user.create({
-    data: { email, name, role, passwordHash: await hashPassword(DEMO_PASSWORD) },
+    data: { email, name, role, emailVerifiedAt, passwordHash: await hashPassword(DEMO_PASSWORD) },
   });
 }
 

@@ -93,8 +93,11 @@ export async function sendReminders(now = new Date(), send: (mail: Mail) => Prom
   });
 }
 
-const deleteExpiredTokens = (now = new Date()) =>
-  db.refreshToken.deleteMany({ where: { expiresAt: { lt: now } } });
+async function deleteExpiredTokens(now = new Date()) {
+  const expired = { where: { expiresAt: { lt: now } } };
+  await db.refreshToken.deleteMany(expired);
+  await db.emailLink.deleteMany(expired);
+}
 
 /**
  * The database is the queue: every pass looks for work that is due. Nothing is

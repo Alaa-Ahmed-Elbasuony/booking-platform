@@ -16,6 +16,7 @@ describe("register", () => {
       email: user.email,
       name: user.name,
       role: "PLAYER",
+      needsVerification: true,
     });
     const row = await db.user.findUniqueOrThrow({ where: { email: user.email } });
     expect(row.passwordHash).toMatch(/^\$argon2id\$/);

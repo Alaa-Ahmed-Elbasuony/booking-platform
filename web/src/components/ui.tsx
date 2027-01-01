@@ -57,6 +57,30 @@ export function Field({ label, hint, error, problem: localProblem, trailing, ...
   );
 }
 
+export function PasswordField(props: Omit<FieldProps, "name" | "type" | "trailing">) {
+  const [show, setShow] = useState(false);
+  return (
+    <Field
+      autoCapitalize="none"
+      spellCheck={false}
+      maxLength={128}
+      {...props}
+      name="password"
+      type={show ? "text" : "password"}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setShow(!show)}
+          className="rounded-md px-3 py-1.5 text-sm font-bold text-pitch hover:bg-pitch-pale"
+        >
+          {show ? "Hide" : "Show"}
+          <span className="sr-only"> password</span>
+        </button>
+      }
+    />
+  );
+}
+
 /** The dark band that opens every page. */
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
   return (

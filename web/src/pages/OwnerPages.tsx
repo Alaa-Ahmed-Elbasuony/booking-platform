@@ -8,8 +8,10 @@ import { DayPicker } from "../components/DayPicker";
 import { Button, Empty, ErrorNote, Field, Loading, PageHead, buttonClass } from "../components/ui";
 import { currentWorkingDate, minutesToClock, toCourtHours } from "../format";
 import { useCourtEvents } from "../useCourtEvents";
+import { usePageMeta } from "../usePageMeta";
 
 export function OwnerCourtsPage() {
+  usePageMeta({ title: "My courts | Mal3ab" });
   const { data, error, isPending } = useQuery({
     queryKey: ["courts", "mine"],
     queryFn: () => api<{ courts: Court[] }>("/courts/mine"),
@@ -37,6 +39,7 @@ export function OwnerCourtsPage() {
 }
 
 export function NewCourtPage() {
+  usePageMeta({ title: "Add a court | Mal3ab" });
   const navigate = useNavigate();
   return (
     <>
@@ -51,6 +54,7 @@ export function NewCourtPage() {
 }
 
 export function OwnerCourtPage() {
+  usePageMeta({ title: "Manage court | Mal3ab" });
   const { id } = useParams();
   const { data, error, isPending } = useQuery({
     queryKey: ["courts", "detail", id],

@@ -3,8 +3,10 @@ import { Link, useSearchParams } from "react-router";
 import { type MyBooking, api } from "../api";
 import { BookingRow } from "../components/BookingRow";
 import { Empty, ErrorNote, Loading, Notice, PageHead } from "../components/ui";
+import { usePageMeta } from "../usePageMeta";
 
 export function MyBookingsPage() {
+  usePageMeta({ title: "My bookings | Mal3ab" });
   // Stripe sends the player back here, often before its webhook reaches us.
   const justPaid = useSearchParams()[0].has("paid");
   const { data, error, isPending } = useQuery({

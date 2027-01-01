@@ -15,6 +15,11 @@ enum Role {
   ADMIN
 }
 
+enum EmailLinkPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
 enum BookingStatus {
   PENDING
   CONFIRMED
@@ -23,14 +28,17 @@ enum BookingStatus {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  name         String
-  role         Role     @default(PLAYER)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  name            String
+  role            Role      @default(PLAYER)
+  /// Set once the user opened a link sent to this address.
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   refreshTokens RefreshToken[]
+  emailLinks    EmailLink[]
   courts        Court[]
   bookings      Booking[]
 
@@ -56,6 +64,22 @@ model RefreshToken {
   @@index([expiresAt])
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+/// A link sent by email. Only the hash is stored, and the key allows one per
+/// purpose, so a new link replaces the old one. Using a link deletes it.
+model EmailLink {
+  userId    String           @map("user_id") @db.Uuid
+  purpose   EmailLinkPurpose
+  tokenHash String           @unique @map("token_hash")
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, purpose])
+  @@index([expiresAt])
+  @@map("email_links")
 }
 
 model Court {
@@ -99,7 +123,7 @@ model Booking {
   refundedAt        DateTime? @map("refunded_at") @db.Timestamptz(3)
   remindedAt        DateTime? @map("reminded_at") @db.Timestamptz(3)
 
-  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   court  Court @relation(fields: [courtId], references: [id], onDelete: Restrict)
   player User  @relation(fields: [playerId], references: [id], onDelete: Restrict)
