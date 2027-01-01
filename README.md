@@ -50,6 +50,9 @@ the root directory empty, and set the variables below. A push to `main` builds b
 applies new migrations and adds the demo accounts and courts. Other branches are not
 deployed, because they would share the production database.
 
+Vercel does not wait for CI, so `main` should only accept pull requests that passed it.
+Import `.github/rulesets/main.json` on GitHub under Settings, Rules, Rulesets.
+
 Vercel may run several copies of the API and pauses idle ones, so:
 
 - Copies tell each other about bookings through PostgreSQL `LISTEN`/`NOTIFY`.

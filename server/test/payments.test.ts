@@ -130,6 +130,16 @@ describe("paying", () => {
     for (const i of [0, 1, 2]) expect((await book(i)).status).toBe(201);
     expect((await book(3)).body.error.code).toBe("TOO_MANY_HOLDS");
   });
+
+  it("keeps that limit when the bookings arrive together, on different courts", async () => {
+    const courts = await Promise.all(
+      Array.from({ length: 10 }, async () => (await owner.post("/api/courts", courtInput())).body.court.id),
+    );
+    const results = await Promise.all(
+      courts.map((id) => player.post("/api/bookings", { courtId: id, startsAt: starts[0] })),
+    );
+    expect(results.filter((res) => res.status === 201)).toHaveLength(3);
+  });
 });
 
 describe("holds that run out", () => {

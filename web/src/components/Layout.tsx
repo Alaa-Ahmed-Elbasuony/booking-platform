@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { signOut } from "../api";
 import { useAuth } from "../auth";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { ErrorNote } from "./ui";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -10,6 +11,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 export function Layout() {
   const { user, ready } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const logout = useMutation({ mutationFn: signOut, onSuccess: () => navigate("/") });
 
   return (
@@ -56,7 +58,10 @@ export function Layout() {
       </header>
       <main className="page-grid pb-16">
         <ErrorNote error={logout.error} />
-        <Outlet />
+        {/* The key lets the next page start fresh after a crash. */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </>
   );

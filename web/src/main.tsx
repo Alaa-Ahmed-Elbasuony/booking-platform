@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Route, Routes } from "react-router";
 import { ApiError } from "./api";
 import { AuthProvider, RequireRole } from "./auth";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
 import { PageHead } from "./components/ui";
 import "./index.css";
@@ -24,38 +25,40 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<CourtsPage />} />
-              <Route path="courts/:id" element={<CourtPage />} />
-              <Route path="login" element={<AuthPage key="login" mode="login" />} />
-              <Route path="register" element={<AuthPage key="register" mode="register" />} />
-              <Route element={<RequireRole role="PLAYER" />}>
-                <Route path="bookings" element={<MyBookingsPage />} />
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<CourtsPage />} />
+                <Route path="courts/:id" element={<CourtPage />} />
+                <Route path="login" element={<AuthPage key="login" mode="login" />} />
+                <Route path="register" element={<AuthPage key="register" mode="register" />} />
+                <Route element={<RequireRole role="PLAYER" />}>
+                  <Route path="bookings" element={<MyBookingsPage />} />
+                </Route>
+                <Route path="owner" element={<RequireRole role="OWNER" />}>
+                  <Route index element={<OwnerCourtsPage />} />
+                  <Route path="new" element={<NewCourtPage />} />
+                  <Route path="courts/:id" element={<OwnerCourtPage />} />
+                </Route>
+                <Route
+                  path="*"
+                  element={
+                    <>
+                      <PageHead title="Page not found" />
+                      <Link to="/" className="justify-self-start text-pitch underline">
+                        Browse courts
+                      </Link>
+                    </>
+                  }
+                />
               </Route>
-              <Route path="owner" element={<RequireRole role="OWNER" />}>
-                <Route index element={<OwnerCourtsPage />} />
-                <Route path="new" element={<NewCourtPage />} />
-                <Route path="courts/:id" element={<OwnerCourtPage />} />
-              </Route>
-              <Route
-                path="*"
-                element={
-                  <>
-                    <PageHead title="Page not found" />
-                    <Link to="/" className="justify-self-start text-pitch underline">
-                      Browse courts
-                    </Link>
-                  </>
-                }
-              />
-            </Route>
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );
