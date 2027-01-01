@@ -23,6 +23,13 @@ const schema = z.object({
   STRIPE_WEBHOOK_SECRET: optional(z.string().startsWith("whsec_")),
   RESEND_API_KEY: optional(z.string()),
   MAIL_FROM: optional(z.string()),
+  // Tests point this at a stand-in.
+  RESEND_URL: z.url().default("https://api.resend.com"),
+  // Turn on only when emails reach everyone, or new users could not book.
+  REQUIRE_VERIFIED_EMAIL: z.stringbool().default(false),
+}).refine((e) => !e.REQUIRE_VERIFIED_EMAIL || (e.RESEND_API_KEY && e.MAIL_FROM), {
+  error: "Needs RESEND_API_KEY and MAIL_FROM",
+  path: ["REQUIRE_VERIFIED_EMAIL"],
 });
 
 // Fail at startup, not on the first request that needs a missing value.

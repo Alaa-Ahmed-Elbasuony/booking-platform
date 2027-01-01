@@ -71,7 +71,9 @@ The `Dockerfile` builds the whole app as one image for any other host. There,
 | `TRUST_PROXY` | Docker only. Number of proxies in front of the app, used to find a visitor's real IP |
 | `SEED_DEMO` | Docker only. `true` adds public demo accounts and courts |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional, test mode only. Without them players pay at the court |
-| `RESEND_API_KEY`, `MAIL_FROM` | Optional. Without them reminder emails are only logged |
+| `RESEND_API_KEY`, `MAIL_FROM` | Optional. Without them no email is sent: reminders are only logged, and password reset says it is not available |
+| `REQUIRE_VERIFIED_EMAIL` | `true` lets only confirmed emails book or list courts. Turn it on once `MAIL_FROM` uses your own domain, because before that Resend only delivers to your own address |
+| `VITE_SITE_URL` | Docker build argument. The public address, for link previews and search engines. Vercel provides it |
 
 ### Online payment
 
@@ -91,6 +93,10 @@ The `Dockerfile` builds the whole app as one image for any other host. There,
 | POST | `/api/auth/refresh` | Refresh cookie |
 | POST | `/api/auth/logout` | Refresh cookie |
 | GET | `/api/auth/me` | Logged in |
+| POST | `/api/auth/send-verification` | Logged in |
+| POST | `/api/auth/verify-email` | Link from the email |
+| POST | `/api/auth/forgot-password` | Public |
+| POST | `/api/auth/reset-password` | Link from the email |
 | GET | `/api/admin/users` | Admin |
 | GET | `/api/courts?city=&page=` | Public |
 | GET | `/api/courts/:id` | Public |
@@ -105,6 +111,8 @@ The `Dockerfile` builds the whole app as one image for any other host. There,
 | GET | `/api/courts/:id/events` | Public, server-sent events |
 | POST | `/api/payments/webhook` | Stripe, by signature |
 | POST | `/api/bookings/:id/cancel` | The player who booked, or the court's owner |
+
+`/sitemap.xml` and `/robots.txt` also come from the API, so the sitemap always lists every court.
 
 Prices are in piastres. `opensAt` and `closesAt` are minutes after midnight in
 Cairo, and `closesAt` passes 1440 for courts that close after midnight.

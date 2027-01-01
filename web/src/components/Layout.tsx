@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { signOut } from "../api";
 import { useAuth } from "../auth";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { VerifyBanner } from "./VerifyBanner";
 import { ErrorNote } from "./ui";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -57,6 +58,7 @@ export function Layout() {
         </nav>
       </header>
       <main className="page-grid pb-16">
+        <VerifyBanner />
         <ErrorNote error={logout.error} />
         {/* The key lets the next page start fresh after a crash. */}
         <ErrorBoundary key={pathname}>

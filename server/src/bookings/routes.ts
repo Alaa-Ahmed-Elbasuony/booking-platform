@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireVerifiedEmail } from "../middleware/auth.js";
 import { resumeCheckout } from "../payments/service.js";
 import { idSchema } from "../validation.js";
 import { cancelBooking, createBooking, createBookingSchema, listMyBookings } from "./service.js";
@@ -8,7 +8,7 @@ export const bookingRoutes = Router();
 
 bookingRoutes.use(requireAuth);
 
-bookingRoutes.post("/", requireRole("PLAYER"), async (req, res) => {
+bookingRoutes.post("/", requireRole("PLAYER"), requireVerifiedEmail, async (req, res) => {
   res.status(201).json(await createBooking(req.user!.id, createBookingSchema.parse(req.body)));
 });
 

@@ -36,14 +36,16 @@ export async function verifyAccessToken(token: string): Promise<AuthUser> {
 
 // A fast hash is fine here: the token is 256 random bits, so unlike a
 // password it cannot be guessed.
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export const createToken = () => randomBytes(32).toString("base64url");
 
 export async function issueRefreshToken(
   userId: string,
   familyId: string = randomUUID(),
   tx: Tx = db,
 ): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
+  const token = createToken();
   await tx.refreshToken.create({
     data: {
       tokenHash: hashToken(token),

@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { type AuthUser, verifyAccessToken } from "../auth/tokens.js";
+import { db } from "../db.js";
+import { env } from "../env.js";
 import { HttpError } from "../errors.js";
 import type { Role } from "../generated/prisma/enums.js";
 
@@ -30,3 +32,17 @@ export const requireRole =
     }
     next();
   };
+
+/** A setting that tests can change. */
+export const verification = { required: env.REQUIRE_VERIFIED_EMAIL };
+
+/** Keeps accounts made with someone else's email from booking or listing courts. */
+export async function requireVerifiedEmail(req: Request, _res: Response, next: NextFunction) {
+  if (verification.required) {
+    const user = await db.user.findUnique({ where: { id: req.user!.id } });
+    if (!user?.emailVerifiedAt) {
+      throw new HttpError(403, "EMAIL_NOT_VERIFIED", "Confirm your email first. We sent you a link");
+    }
+  }
+  next();
+}

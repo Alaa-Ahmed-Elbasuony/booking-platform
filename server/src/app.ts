@@ -9,6 +9,7 @@ import { courtRoutes } from "./courts/routes.js";
 import { HttpError } from "./errors.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { paymentRoutes } from "./payments/routes.js";
+import { seoRoutes } from "./seo.js";
 
 // Separate from server.ts so tests can use the app without opening a port.
 type Options = {
@@ -49,6 +50,7 @@ export function createApp({ loginLimit = 20, trustProxy = 0, webDist, before }: 
   app.use("/api/bookings", bookingRoutes);
 
   app.use("/api", notFound);
+  app.use(seoRoutes);
 
   if (webDist) {
     // Asset names contain a hash of their content, so they can be cached for good.

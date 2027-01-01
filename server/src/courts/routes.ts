@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { streamCourt } from "../events.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireVerifiedEmail } from "../middleware/auth.js";
 import { idSchema } from "../validation.js";
 import {
   createCourt,
@@ -28,7 +28,7 @@ courtRoutes.get("/mine", requireAuth, ownerOnly, async (req, res) => {
   res.json({ courts: await listOwnedCourts(req.user!.id) });
 });
 
-courtRoutes.post("/", requireAuth, ownerOnly, async (req, res) => {
+courtRoutes.post("/", requireAuth, ownerOnly, requireVerifiedEmail, async (req, res) => {
   const court = await createCourt(req.user!.id, createCourtSchema.parse(req.body));
   res.status(201).json({ court });
 });

@@ -17,7 +17,9 @@ import {
   freeHoursFrom,
   partOfDay,
 } from "../format";
+import { courtMeta } from "../courtMeta";
 import { useCourtEvents } from "../useCourtEvents";
+import { usePageMeta } from "../usePageMeta";
 
 export function CourtPage() {
   const { id } = useParams();
@@ -26,6 +28,12 @@ export function CourtPage() {
     queryKey: ["courts", "detail", id],
     queryFn: () => api<{ court: Court }>(`/courts/${id}`),
   });
+  usePageMeta(
+    data
+      ? courtMeta(data.court)
+      : // Still loading is no reason to keep a crawler away. A missing court is.
+        { title: "Court | Mal3ab", path: error ? undefined : `/courts/${id}` },
+  );
 
   if (isPending) return <Loading />;
   if (error) return <ErrorNote error={error} />;

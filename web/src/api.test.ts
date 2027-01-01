@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { ApiError, api, refreshSession, setSession, subscribeToSession } from "./api";
 
-const user = { id: "1", email: "a@b.co", name: "A", role: "PLAYER" as const };
+const user = { id: "1", email: "a@b.co", name: "A", role: "PLAYER" as const, needsVerification: false };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const denied = () => json(401, { error: { code: "INVALID_TOKEN", message: "no" } });
 

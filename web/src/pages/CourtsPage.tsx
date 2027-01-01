@@ -4,6 +4,7 @@ import { type Court, api } from "../api";
 import { CourtCard } from "../components/CourtCard";
 import { Pitch } from "../components/Pitch";
 import { Button, Empty, ErrorNote, Loading, inputClass } from "../components/ui";
+import { usePageMeta } from "../usePageMeta";
 
 type CourtList = { courts: Court[]; page: number; totalPages: number };
 
@@ -12,6 +13,11 @@ export function CourtsPage() {
   const [params, setParams] = useSearchParams();
   const city = params.get("city") ?? "";
   const page = Number(params.get("page")) || 1;
+  usePageMeta({
+    title: city ? `Football courts in ${city} | Mal3ab` : "Mal3ab: book a football court in Egypt",
+    // Anyone can put any city in the address, so only the full list is indexed.
+    path: "/",
+  });
 
   const query = new URLSearchParams({ page: String(page), ...(city && { city }) });
   const { data, error, isPending } = useQuery({

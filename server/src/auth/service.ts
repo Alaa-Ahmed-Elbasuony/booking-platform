@@ -3,12 +3,14 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { HttpError } from "../errors.js";
 import { Prisma, type User } from "../generated/prisma/client.js";
+import { canSendMail } from "../mail.js";
 
+const password = z.string().min(8).max(128);
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
 export const registerSchema = z.object({
   email,
-  password: z.string().min(8).max(128),
+  password,
   name: z.string().trim().min(2).max(80),
   // ADMIN is deliberately missing: nobody can sign up as an admin.
   role: z.enum(["PLAYER", "OWNER"]).default("PLAYER"),
@@ -18,6 +20,11 @@ export const loginSchema = z.object({
   email,
   password: z.string().min(1).max(128),
 });
+
+export const forgotPasswordSchema = z.object({ email });
+const token = z.string().min(1).max(100);
+export const verifyEmailSchema = z.object({ token });
+export const resetPasswordSchema = z.object({ token, password });
 
 // OWASP's argon2id minimum. The library default uses 64 MB per login, and a
 // few at once would fill a small server's memory.
@@ -52,4 +59,11 @@ export async function login(input: z.infer<typeof loginSchema>): Promise<User> {
 }
 
 /** The only shape of a user that may leave the server. */
-export const toPublicUser = ({ id, email, name, role }: User) => ({ id, email, name, role });
+export const toPublicUser = ({ id, email, name, role, emailVerifiedAt }: User) => ({
+  id,
+  email,
+  name,
+  role,
+  // Without email there is no link to open, so do not ask for it.
+  needsVerification: canSendMail && !emailVerifiedAt,
+});
