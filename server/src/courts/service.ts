@@ -79,7 +79,7 @@ export async function updateCourt(
   const court = await getOwnedCourt(id, ownerId);
   checkHours({ ...court, ...input });
   const updated = await db.court.update({ where: { id }, data: input });
-  courtChanged(id);
+  await courtChanged(id);
   return updated;
 }
 

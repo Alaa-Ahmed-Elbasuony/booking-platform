@@ -10,17 +10,36 @@ export function useCourtEvents(courtId: string) {
       void queryClient.invalidateQueries({ queryKey: ["slots", courtId] });
       void queryClient.invalidateQueries({ queryKey: ["bookings", "court", courtId] });
     };
-    const events = new EventSource(`/api/courts/${courtId}/events`);
-    events.onmessage = refresh;
-    // The browser reconnects by itself, but may have missed changes meanwhile.
-    let dropped = false;
-    events.onerror = () => {
-      dropped = true;
+    let events: EventSource | null = null;
+    // After any gap in the connection, changes may have been missed.
+    let missed = false;
+
+    function connect() {
+      events = new EventSource(`/api/courts/${courtId}/events`);
+      events.onmessage = refresh;
+      // The browser reconnects by itself.
+      events.onerror = () => {
+        missed = true;
+      };
+      events.onopen = () => {
+        if (missed) refresh();
+        missed = false;
+      };
+    }
+    // A tab nobody is looking at should not keep the server busy.
+    function onVisibility() {
+      if (document.hidden) {
+        events?.close();
+        events = null;
+        missed = true;
+      } else if (!events) connect();
+    }
+
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      events?.close();
     };
-    events.onopen = () => {
-      if (dropped) refresh();
-      dropped = false;
-    };
-    return () => events.close();
   }, [courtId, queryClient]);
 }

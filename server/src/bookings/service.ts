@@ -37,7 +37,7 @@ export async function createBooking(
   input: z.infer<typeof createBookingSchema>,
 ) {
   const { court, ...booking } = await reserveSlot(playerId, input);
-  courtChanged(booking.courtId);
+  await courtChanged(booking.courtId);
   if (booking.status !== "PENDING" || !payments.gateway) return { booking, checkoutUrl: null };
 
   // Outside the transaction: a slow payment provider must not hold the lock.
@@ -58,7 +58,7 @@ export async function createBooking(
       where: { id: booking.id, status: "PENDING" },
       data: { status: "EXPIRED" },
     });
-    courtChanged(booking.courtId);
+    await courtChanged(booking.courtId);
     throw new HttpError(502, "PAYMENT_UNAVAILABLE", "Payment is not available now, try again later");
   }
 }
@@ -148,7 +148,7 @@ export async function cancelBooking(id: string, userId: string) {
   if (count === 0) {
     throw new HttpError(409, "CANNOT_CANCEL", "This booking has started or is already cancelled");
   }
-  courtChanged(booking.courtId);
+  await courtChanged(booking.courtId);
   return booking;
 }
 

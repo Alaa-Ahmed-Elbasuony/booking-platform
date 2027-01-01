@@ -51,7 +51,7 @@ courtRoutes.get("/:id/slots", async (req, res) => {
 courtRoutes.get("/:id/events", async (req, res) => {
   const { id } = idSchema.parse(req.params);
   await getCourt(id);
-  streamCourt(id, res);
+  await streamCourt(id, res);
 });
 
 courtRoutes.get("/:id/bookings", requireAuth, ownerOnly, async (req, res) => {

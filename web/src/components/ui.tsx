@@ -75,7 +75,7 @@ export const Notice = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
-/** The free server sleeps when unused, so explain an unusually long wait. */
+/** The server sleeps when unused, so explain an unusually long wait. */
 function useSlow() {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -85,7 +85,7 @@ function useSlow() {
   return slow;
 }
 
-const waking = "The server is waking up. This can take about a minute…";
+const waking = "The server is waking up. This can take a few seconds…";
 
 /** Render it only while waiting: it stays empty until the wait gets long. */
 export const WakingNote = () => (

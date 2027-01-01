@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import cookieParser from "cookie-parser";
-import express from "express";
+import express, { type RequestHandler } from "express";
 import helmet from "helmet";
 import { adminRoutes } from "./admin/routes.js";
 import { authRoutes } from "./auth/routes.js";
@@ -11,16 +11,23 @@ import { errorHandler } from "./middleware/error-handler.js";
 import { paymentRoutes } from "./payments/routes.js";
 
 // Separate from server.ts so tests can use the app without opening a port.
-type Options = { loginLimit?: number; trustProxy?: number; webDist?: string };
+type Options = {
+  loginLimit?: number;
+  trustProxy?: number;
+  webDist?: string;
+  /** Runs ahead of everything else, on every request. */
+  before?: RequestHandler;
+};
 
 const notFound = () => {
   throw new HttpError(404, "NOT_FOUND", "Route not found");
 };
 
-export function createApp({ loginLimit = 20, trustProxy = 0, webDist }: Options = {}) {
+export function createApp({ loginLimit = 20, trustProxy = 0, webDist, before }: Options = {}) {
   const app = express();
   app.set("trust proxy", trustProxy);
 
+  if (before) app.use(before);
   app.use(helmet());
   // Answers are personal and change quickly, so no CDN or proxy may keep them.
   app.use("/api", (_req, res, next) => {

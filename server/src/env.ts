@@ -4,6 +4,8 @@ import { z } from "zod";
 const optional = <T extends z.ZodType>(type: T) =>
   z.preprocess((value) => (value === "" ? undefined : value), type.optional());
 
+const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32),
@@ -14,8 +16,8 @@ const schema = z.object({
   // How many proxies in front of us to believe about the visitor's IP.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   SEED_DEMO: z.stringbool().default(false),
-  // Where players return after paying. Render provides RENDER_EXTERNAL_URL.
-  APP_URL: z.url().default(process.env.RENDER_EXTERNAL_URL ?? "http://localhost:5173"),
+  // Where players return after paying. Vercel provides its production domain.
+  APP_URL: z.url().default(vercelDomain ? `https://${vercelDomain}` : "http://localhost:5173"),
   // Test keys only: this is a demo and must never take real money.
   STRIPE_SECRET_KEY: optional(z.string().regex(/^(sk|rk)_test_/, "Use a Stripe test key")),
   STRIPE_WEBHOOK_SECRET: optional(z.string().startsWith("whsec_")),

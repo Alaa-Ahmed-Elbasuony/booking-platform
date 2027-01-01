@@ -13,7 +13,7 @@ export async function recordPayment({ bookingId, paymentId }: Payment) {
     data: { status: "CONFIRMED", paymentId, holdExpiresAt: null },
     select: { courtId: true },
   });
-  for (const { courtId } of confirmed) courtChanged(courtId);
+  for (const { courtId } of confirmed) await courtChanged(courtId);
   if (confirmed.length > 0) return;
 
   // Paid after the booking was cancelled or expired. Keep the payment id, and

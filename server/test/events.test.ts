@@ -1,6 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { expect, it } from "vitest";
 import { closeStreams } from "../src/events.js";
+import { db } from "../src/db.js";
 import { app, courtInput, daysAhead, get, signUp } from "./helpers.js";
 
 it("tells viewers of a court when it changes, and lets the server shut down", async () => {
@@ -27,6 +28,11 @@ it("tells viewers of a court when it changes, and lets the server shut down", as
   await player.post("/api/bookings", { courtId: ids[0], startsAt: slots[0].startsAt });
   await expect.poll(() => watched.text).toBe("data: changed\n\n");
   expect(other.text).toBe("");
+
+  // As another copy of the server would announce it: only through the database.
+  await db.$executeRaw`SELECT pg_notify('court_changed', ${ids[1]})`;
+  await expect.poll(() => other.text).toBe("data: changed\n\n");
+  expect(watched.text).toBe("data: changed\n\n");
 
   const closed = new Promise((resolve) => server.close(resolve));
   closeStreams();

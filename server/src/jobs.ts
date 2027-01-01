@@ -47,7 +47,7 @@ export async function expireHolds(now = new Date()) {
       where: { id, status: "PENDING" },
       data: { status: "EXPIRED" },
     });
-    if (count > 0) courtChanged(courtId);
+    if (count > 0) await courtChanged(courtId);
   });
 }
 
@@ -100,20 +100,21 @@ const deleteExpiredTokens = (now = new Date()) =>
  * The database is the queue: every pass looks for work that is due. Nothing is
  * lost in a restart, and work that came due while the server slept is caught up.
  */
+export async function runJobs() {
+  for (const job of [expireHolds, refundCancelled, sendReminders, deleteExpiredTokens]) {
+    await job().catch((err: unknown) => console.error(`[job] ${job.name} failed`, err));
+  }
+}
+
+/** For a server that stays up. On Vercel, vercel.ts calls runJobs instead. */
 export function startJobs(): () => Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   let stopped = false;
   let current = Promise.resolve();
 
-  async function pass() {
-    for (const job of [expireHolds, refundCancelled, sendReminders, deleteExpiredTokens]) {
-      if (stopped) return;
-      await job().catch((err: unknown) => console.error(`[job] ${job.name} failed`, err));
-    }
-  }
   // The next pass is scheduled after this one ends, so they never overlap.
   function run() {
-    current = pass().finally(() => {
+    current = runJobs().finally(() => {
       if (!stopped) timer = setTimeout(run, EVERY_MS);
     });
   }

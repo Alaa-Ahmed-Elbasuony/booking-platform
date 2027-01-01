@@ -43,20 +43,28 @@ Tests use their own databases, `booking_test` and `booking_e2e`. On Windows, if 
 
 ## Deploy it
 
-The `Dockerfile` builds one image that serves the React app and the API.
-`render.yaml` describes it for [Render](https://render.com), with the database
-on [Neon](https://neon.com). Pushes to `main` deploy after CI passes.
+The site runs on [Vercel](https://vercel.com), with the database on
+[Neon](https://neon.com). `vercel.json` describes two services on one domain: `web`,
+and the API from `server/src/vercel.ts`. Import the repository as one project, leave
+the root directory empty, and set the variables below. A push to `main` builds both,
+applies new migrations and adds the demo accounts and courts. Other branches are not
+deployed, because they would share the production database.
 
-The public site is on [Vercel](https://vercel.com), which serves `web` and passes
-`/api` on to Render. Pages open at once even while the free server is asleep, and
-visitors whose network cannot reach Render can still use the site.
+Vercel may run several copies of the API and pauses idle ones, so:
+
+- Copies tell each other about bookings through PostgreSQL `LISTEN`/`NOTIFY`.
+- Visits start the background jobs. With no visitors, a reminder can be late or missed.
+- Each copy counts login attempts separately, so the limit is approximate.
+
+The `Dockerfile` builds the whole app as one image for any other host. There,
+`server/src/server.ts` keeps running and starts the jobs itself.
 
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL. On Neon use the direct string, without `-pooler`: it also runs migrations |
 | `JWT_SECRET` | At least 32 random characters |
-| `TRUST_PROXY` | Number of proxies in front of the app, used to find a visitor's real IP |
-| `SEED_DEMO` | `true` adds public demo accounts and courts |
+| `TRUST_PROXY` | Docker only. Number of proxies in front of the app, used to find a visitor's real IP |
+| `SEED_DEMO` | Docker only. `true` adds public demo accounts and courts |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional, test mode only. Without them players pay at the court |
 | `RESEND_API_KEY`, `MAIL_FROM` | Optional. Without them reminder emails are only logged |
 
