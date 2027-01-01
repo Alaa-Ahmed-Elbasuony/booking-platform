@@ -2,6 +2,8 @@
 
 Football court booking: owners list courts, players book time slots.
 
+**Live demo:** https://booking-platform-xi-kohl.vercel.app/ (the login page has demo accounts)
+
 **Backend:** Node.js, Express, TypeScript, PostgreSQL, Prisma
 
 **Frontend:** React, TypeScript, React Query, React Router, Tailwind CSS
