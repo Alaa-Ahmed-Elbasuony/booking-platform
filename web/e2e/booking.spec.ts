@@ -58,7 +58,7 @@ test("a player finds a court, signs up midway, books, and cancels", async ({ bro
   // Signing up leads back to the same court and date.
   await expect(player.getByLabel("Date")).toHaveValue(tomorrow());
   await slot(player, "5:00 pm").click();
-  await player.getByLabel("Duration").selectOption("2");
+  await player.getByRole("radio", { name: "2 hours" }).check();
   await expect(player.getByText("501 EGP")).toBeVisible();
   await player.getByRole("button", { name: "Book now" }).click();
   await expect(player.getByText(/Booked for .* 5:00 pm to 7:00 pm/)).toBeVisible();

@@ -5,6 +5,7 @@ import { BrowserRouter, Link, Route, Routes } from "react-router";
 import { ApiError } from "./api";
 import { AuthProvider, RequireRole } from "./auth";
 import { Layout } from "./components/Layout";
+import { PageHead } from "./components/ui";
 import "./index.css";
 import { AuthPage } from "./pages/AuthPage";
 import { CourtPage } from "./pages/CourtPage";
@@ -44,8 +45,8 @@ createRoot(document.getElementById("root")!).render(
                 path="*"
                 element={
                   <>
-                    <h1>Page not found</h1>
-                    <Link to="/" className="text-pitch underline">
+                    <PageHead title="Page not found" />
+                    <Link to="/" className="justify-self-start text-pitch underline">
                       Browse courts
                     </Link>
                   </>

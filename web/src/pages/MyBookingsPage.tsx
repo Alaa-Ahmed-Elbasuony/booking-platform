@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import { type MyBooking, api } from "../api";
 import { BookingRow } from "../components/BookingRow";
-import { Empty, ErrorNote, Loading } from "../components/ui";
+import { Empty, ErrorNote, Loading, Notice, PageHead } from "../components/ui";
 
 export function MyBookingsPage() {
   // Stripe sends the player back here, often before its webhook reaches us.
@@ -10,20 +10,19 @@ export function MyBookingsPage() {
   const { data, error, isPending } = useQuery({
     queryKey: ["bookings", "mine"],
     queryFn: () => api<{ bookings: MyBooking[] }>("/bookings"),
-    refetchInterval: ({ state }) =>
-      state.data?.bookings.some((b) => b.status === "PENDING") ? 3000 : false,
+    refetchInterval: ({ state }) => (state.data?.bookings.some((b) => b.status === "PENDING") ? 3000 : false),
   });
   const confirming = justPaid && data?.bookings.some((b) => b.status === "PENDING");
 
   return (
     <>
-      <h1 className="mb-6">My bookings</h1>
+      <PageHead title="My bookings" />
       <ErrorNote error={error} />
       {isPending && <Loading />}
       {confirming && (
-        <p role="status" className="mb-4 rounded-lg bg-pitch-pale px-4 py-3">
-          Thanks! We are confirming your payment.
-        </p>
+        <div className="mb-4">
+          <Notice>Thanks! We are confirming your payment.</Notice>
+        </div>
       )}
       {data?.bookings.length === 0 && (
         <Empty>

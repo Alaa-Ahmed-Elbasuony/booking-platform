@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import { ErrorNote } from "./ui";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `py-1 font-medium hover:text-pitch ${isActive ? "text-pitch underline underline-offset-8" : ""}`;
+  `border-b-2 py-1 font-medium hover:border-bib ${isActive ? "border-bib" : "border-transparent"}`;
 
 export function Layout() {
   const { user, ready } = useAuth();
@@ -14,9 +14,10 @@ export function Layout() {
 
   return (
     <>
-      <header className="border-b border-line bg-white">
-        <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
-          <Link to="/" className="mr-auto text-xl font-bold text-pitch">
+      <header className="page-grid border-b border-white/15 bg-night text-white">
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4 sm:gap-x-7">
+          <Link to="/" className="mr-auto flex items-center gap-2 text-xl font-extrabold [font-stretch:115%]">
+            <img src="/favicon.svg" alt="" className="size-7 max-sm:hidden" />
             Mal3ab
           </Link>
           <NavLink to="/" end className={linkClass}>
@@ -33,7 +34,11 @@ export function Layout() {
             </NavLink>
           )}
           {user && (
-            <button type="button" onClick={() => logout.mutate()} className="font-medium text-soft hover:text-ink">
+            <button
+              type="button"
+              onClick={() => logout.mutate()}
+              className="font-medium text-white/80 hover:text-white"
+            >
               Log out
             </button>
           )}
@@ -49,7 +54,7 @@ export function Layout() {
           )}
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-5 py-10">
+      <main className="page-grid pb-16">
         <ErrorNote error={logout.error} />
         <Outlet />
       </main>

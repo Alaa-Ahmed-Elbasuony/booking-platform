@@ -23,6 +23,15 @@ it("shows Cairo time and Egyptian pounds", () => {
   expect(f.addDays("2027-02-28", 1)).toBe("2027-03-01");
 });
 
+it("splits a working day into parts", () => {
+  const part = (iso: string) => f.partOfDay(iso, "2027-01-10");
+  expect(part("2027-01-10T09:00:00Z")).toBe("Morning"); // 11am in Cairo
+  expect(part("2027-01-10T10:00:00Z")).toBe("Afternoon");
+  expect(part("2027-01-10T15:00:00Z")).toBe("Evening");
+  expect(part("2027-01-10T22:00:00Z")).toBe("After midnight");
+  expect(f.dayParts("2027-01-10")).toEqual({ weekday: "Sun", day: "10", month: "Jan" });
+});
+
 it("counts consecutive free hours", () => {
   const slots = [true, true, false, true, true, true, true].map((available) => ({
     startsAt: "",

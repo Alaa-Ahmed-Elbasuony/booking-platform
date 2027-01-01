@@ -3,8 +3,10 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { type Court, type CourtBooking, type CourtInput, api } from "../api";
 import { BookingRow } from "../components/BookingRow";
-import { Button, Empty, ErrorNote, Field, Loading, buttonClass, inputClass } from "../components/ui";
-import { currentWorkingDate, formatPrice, minutesToClock, toCourtHours } from "../format";
+import { CourtCard } from "../components/CourtCard";
+import { DayPicker } from "../components/DayPicker";
+import { Button, Empty, ErrorNote, Field, Loading, PageHead, buttonClass } from "../components/ui";
+import { currentWorkingDate, minutesToClock, toCourtHours } from "../format";
 import { useCourtEvents } from "../useCourtEvents";
 
 export function OwnerCourtsPage() {
@@ -15,27 +17,18 @@ export function OwnerCourtsPage() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1>My courts</h1>
+      <PageHead title="My courts">
         <Link to="/owner/new" className={buttonClass()}>
           Add a court
         </Link>
-      </div>
+      </PageHead>
       <ErrorNote error={error} />
       {isPending && <Loading />}
       {data?.courts.length === 0 && <Empty>Add your first court and players can start booking it.</Empty>}
-      <ul className="space-y-3">
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {data?.courts.map((court) => (
           <li key={court.id}>
-            <Link
-              to={`/owner/courts/${court.id}`}
-              className="block rounded-xl border border-line bg-white p-5 hover:border-pitch"
-            >
-              <h2 className="break-words">{court.name}</h2>
-              <p className="text-soft">
-                {court.city} · {formatPrice(court.pricePerHour)} per hour
-              </p>
-            </Link>
+            <CourtCard court={court} to={`/owner/courts/${court.id}`} />
           </li>
         ))}
       </ul>
@@ -47,7 +40,7 @@ export function NewCourtPage() {
   const navigate = useNavigate();
   return (
     <>
-      <h1 className="mb-6">Add a court</h1>
+      <PageHead title="Add a court" />
       <CourtForm
         submitLabel="Add court"
         save={(input) => api<{ court: Court }>("/courts", "POST", input)}
@@ -70,10 +63,14 @@ export function OwnerCourtPage() {
 
   return (
     <>
-      <h1 className="mb-8 break-words">{court.name}</h1>
+      <PageHead title={court.name}>
+        <Link to={`/courts/${court.id}`} className="font-medium underline underline-offset-4 hover:text-bib">
+          See it as a player
+        </Link>
+      </PageHead>
       <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
         <DayBookings court={court} />
-        <section>
+        <section className="self-start rounded-xl bg-mist p-5 sm:p-6">
           <h2 className="mb-4">Court details</h2>
           <CourtForm
             court={court}
@@ -98,17 +95,8 @@ function DayBookings({ court }: { court: Court }) {
   return (
     <section>
       <h2 className="mb-4">Bookings</h2>
-      <div className="mb-4 max-w-56">
-        <label htmlFor="date" className="mb-1 block font-medium">
-          Day
-        </label>
-        <input
-          id="date"
-          type="date"
-          value={date}
-          onChange={(e) => e.target.value && setDate(e.target.value)}
-          className={inputClass}
-        />
+      <div className="mb-6">
+        <DayPicker label="Day" value={date} from={currentWorkingDate(court)} onChange={setDate} />
       </div>
       <ErrorNote error={error} />
       {isPending && <Loading />}

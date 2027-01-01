@@ -6,7 +6,12 @@ const timeZone = "Africa/Cairo";
 const timeFormat = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "2-digit", hour12: true });
 const dayFormat = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" });
 const isoDayFormat = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-const clockFormat = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const clockFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 const priceFormat = new Intl.NumberFormat("en-EG", {
   minimumFractionDigits: 2,
   trailingZeroDisplay: "stripIfInteger",
@@ -14,6 +19,22 @@ const priceFormat = new Intl.NumberFormat("en-EG", {
 
 export const formatTime = (iso: string) => timeFormat.format(new Date(iso));
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso));
+/** The pieces of a "YYYY-MM-DD" day, for calendar-like layouts. */
+export function dayParts(date: string) {
+  const parts = dayFormat.formatToParts(new Date(`${date}T12:00:00Z`));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return { weekday: part("weekday"), day: part("day"), month: part("month") };
+}
+
+/** Groups the slots of a working day, which may run past midnight. */
+export function partOfDay(iso: string, workingDate: string): string {
+  const start = new Date(iso);
+  if (cairoDate(start) > workingDate) return "After midnight";
+  const minutes = clockToMinutes(clockFormat.format(start));
+  if (minutes < 12 * 60) return "Morning";
+  return minutes < 17 * 60 ? "Afternoon" : "Evening";
+}
+
 export const formatPrice = (piastres: number) => `${priceFormat.format(piastres / 100)} EGP`;
 export const cairoDate = (moment: Date) => isoDayFormat.format(moment);
 

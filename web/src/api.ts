@@ -71,7 +71,12 @@ async function send<T>(path: string, method: string, body?: unknown): Promise<T>
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const { code = "UNKNOWN", message = "Something went wrong", fields } = data?.error ?? {};
+    // A proxy answers 502 to 504 by itself when the API behind it is down.
+    const fallback =
+      res.status >= 502 && res.status <= 504
+        ? "The server is not responding. Try again in a minute."
+        : "Something went wrong";
+    const { code = "UNKNOWN", message = fallback, fields } = data?.error ?? {};
     throw new ApiError(res.status, code, message, fields);
   }
   return data;

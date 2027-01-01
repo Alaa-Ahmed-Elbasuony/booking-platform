@@ -28,7 +28,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npx vite --port ${WEB_PORT}`,
+      command: `npx vite --port ${WEB_PORT} --bypass-lock`,
       url: `http://localhost:${WEB_PORT}`,
       env: { API_URL: `http://localhost:${API_PORT}` },
     },
